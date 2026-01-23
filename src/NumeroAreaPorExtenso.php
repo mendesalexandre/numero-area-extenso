@@ -65,12 +65,14 @@ class NumeroAreaPorExtenso
 
     if (isset($partes[1]) && intval($partes[1]) > 0) {
       // Converte centésimos para centímetros quadrados
-      $decimal = intval($partes[1]);
-      if (strlen($partes[1]) == 2) {
-        $centimetrosQuadrados = $decimal * 100; // 35 -> 3500 cm²
-      } else {
-        $centimetrosQuadrados = $decimal * 1000; // 5 -> 5000 cm²
-      }
+      // Normaliza para 3 dígitos completando com zeros à direita
+      $decimalStr = str_pad($partes[1], 3, '0', STR_PAD_RIGHT);
+      $centimetrosQuadrados = intval($decimalStr) * 10;
+
+      // Exemplos:
+      // "350" -> "350" -> 350 * 10 = 3.500 cm²
+      // "35"  -> "350" -> 350 * 10 = 3.500 cm²
+      // "5"   -> "500" -> 500 * 10 = 5.000 cm²
     }
 
     $resultado = self::numeroParaExtenso($metrosQuadrados) . ' metros quadrados';
@@ -128,13 +130,10 @@ class NumeroAreaPorExtenso
    */
   public static function converteNumero($valor, bool $bolPalavraFeminina = false): string
   {
-    // Trata valores vazios
-    if ($valor === '' || $valor === null) {
+    // Converte string vazia, null ou valores não numéricos para 0
+    if (empty($valor) || !is_numeric($valor)) {
       $valor = 0;
     }
-
-    // Converte para numérico se for string numérica, senão usa 0
-    $valor = is_numeric($valor) ? floatval($valor) : 0;
 
     return self::numeroParaExtenso($valor, $bolPalavraFeminina);
   }

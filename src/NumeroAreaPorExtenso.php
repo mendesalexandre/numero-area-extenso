@@ -157,7 +157,7 @@ class NumeroAreaPorExtenso
 
     $c = array(
       "",
-      "cem",
+      "cento",
       "duzentos",
       "trezentos",
       "quatrocentos",
@@ -234,7 +234,7 @@ class NumeroAreaPorExtenso
       }
       $c = array(
         "",
-        "cem",
+        "cento",
         "duzentas",
         "trezentas",
         "quatrocentas",

@@ -64,21 +64,23 @@ class NumeroAreaPorExtenso
     $centimetrosQuadrados = 0;
 
     if (isset($partes[1]) && intval($partes[1]) > 0) {
-      // Converte centésimos para centímetros quadrados
-      // Normaliza para 3 dígitos completando com zeros à direita
-      $decimalStr = str_pad($partes[1], 3, '0', STR_PAD_RIGHT);
-      $centimetrosQuadrados = intval($decimalStr) * 10;
+      // Converte centésimos de m² para cm² (1 m² = 10.000 cm²)
+      // Normaliza para 2 dígitos completando com zeros à direita
+      $decimalStr = str_pad($partes[1], 2, '0', STR_PAD_RIGHT);
+      $centimetrosQuadrados = intval($decimalStr) * 100;
 
       // Exemplos:
-      // "350" -> "350" -> 350 * 10 = 3.500 cm²
-      // "35"  -> "350" -> 350 * 10 = 3.500 cm²
-      // "5"   -> "500" -> 500 * 10 = 5.000 cm²
+      // "35" -> 35 * 100 = 3.500 cm²
+      // "05" -> 05 * 100 = 500 cm²
+      // "5"  -> "50" -> 50 * 100 = 5.000 cm²
     }
 
-    $resultado = self::numeroParaExtenso($metrosQuadrados) . ' metros quadrados';
+    $unidadeMetros = $metrosQuadrados == 1 ? 'metro quadrado' : 'metros quadrados';
+    $resultado = self::numeroParaExtenso($metrosQuadrados) . ' ' . $unidadeMetros;
 
     if ($centimetrosQuadrados > 0) {
-      $resultado .= ', ' . self::numeroParaExtenso($centimetrosQuadrados) . ' centímetros quadrados';
+      $unidadeCm = $centimetrosQuadrados == 1 ? 'centímetro quadrado' : 'centímetros quadrados';
+      $resultado .= ', ' . self::numeroParaExtenso($centimetrosQuadrados) . ' ' . $unidadeCm;
     }
 
     return $resultado;
@@ -98,7 +100,8 @@ class NumeroAreaPorExtenso
       $valor = 0;
     }
 
-    return self::numeroParaExtenso($valor) . ' metros quadrados';
+    $unidade = $valor == 1 ? 'metro quadrado' : 'metros quadrados';
+    return self::numeroParaExtenso($valor) . ' ' . $unidade;
   }
 
   /**
@@ -115,7 +118,8 @@ class NumeroAreaPorExtenso
       $valor = 0;
     }
 
-    return self::numeroParaExtenso($valor) . ' centímetros quadrados';
+    $unidade = $valor == 1 ? 'centímetro quadrado' : 'centímetros quadrados';
+    return self::numeroParaExtenso($valor) . ' ' . $unidade;
   }
 
   /**
@@ -205,33 +209,18 @@ class NumeroAreaPorExtenso
     );
 
     if ($bolPalavraFeminina) {
-      if ($valor == 1) {
-        $u = array(
-          "",
-          "uma",
-          "duas",
-          "três",
-          "quatro",
-          "cinco",
-          "seis",
-          "sete",
-          "oito",
-          "nove"
-        );
-      } else {
-        $u = array(
-          "",
-          "um",
-          "duas",
-          "três",
-          "quatro",
-          "cinco",
-          "seis",
-          "sete",
-          "oito",
-          "nove"
-        );
-      }
+      $u = array(
+        "",
+        "uma",
+        "duas",
+        "três",
+        "quatro",
+        "cinco",
+        "seis",
+        "sete",
+        "oito",
+        "nove"
+      );
       $c = array(
         "",
         "cento",

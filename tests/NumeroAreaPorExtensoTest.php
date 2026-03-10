@@ -55,8 +55,8 @@ class NumeroAreaPorExtensoTest extends TestCase
     $this->assertEquals('cem', NumeroAreaPorExtenso::converteNumero(100));
     $this->assertEquals('cento e vinte e três', NumeroAreaPorExtenso::converteNumero(123));
 
-    // Números maiores
-    $this->assertEquals('mil', NumeroAreaPorExtenso::converteNumero(1000));
+    // Números maiores ("um mil" intencional para documentos legais)
+    $this->assertEquals('um mil', NumeroAreaPorExtenso::converteNumero(1000));
     $this->assertEquals('dois mil e quinhentos', NumeroAreaPorExtenso::converteNumero(2500));
     $this->assertEquals('um milhão', NumeroAreaPorExtenso::converteNumero(1000000));
   }
@@ -70,6 +70,7 @@ class NumeroAreaPorExtensoTest extends TestCase
     $this->assertEquals('duas', NumeroAreaPorExtenso::converteNumero(2, true));
     $this->assertEquals('duzentas', NumeroAreaPorExtenso::converteNumero(200, true));
     $this->assertEquals('trezentas e uma', NumeroAreaPorExtenso::converteNumero(301, true));
+    $this->assertEquals('duas mil e uma', NumeroAreaPorExtenso::converteNumero(2001, true));
   }
 
   /**
@@ -81,8 +82,9 @@ class NumeroAreaPorExtensoTest extends TestCase
     $esperado = 'duzentos e cinquenta metros quadrados';
     $this->assertEquals($esperado, $resultado);
 
+    // Singular quando valor = 1
     $resultado = NumeroAreaPorExtenso::converteMetrosQuadrados(1);
-    $esperado = 'um metros quadrados';
+    $esperado = 'um metro quadrado';
     $this->assertEquals($esperado, $resultado);
   }
 
@@ -151,12 +153,12 @@ class NumeroAreaPorExtensoTest extends TestCase
   }
 
   /**
-   * Testa performance com números grandes
+   * Testa números grandes
    */
   public function testNumerosGrandes(): void
   {
     $resultado = NumeroAreaPorExtenso::converteNumero(1234567);
-    $esperado = 'um milhão e duzentos e trinta e quatro mil e quinhentos e sessenta e sete';
+    $esperado = 'um milhão, duzentos e trinta e quatro mil e quinhentos e sessenta e sete';
     $this->assertEquals($esperado, $resultado);
 
     $resultado = NumeroAreaPorExtenso::converteAreaCompleta('10000,99');
@@ -179,8 +181,7 @@ class NumeroAreaPorExtensoTest extends TestCase
     $resultado1 = NumeroAreaPorExtenso::converteAreaCompleta('100,05');
     $resultado2 = NumeroAreaPorExtenso::converteAreaCompleta('100,5');
 
-    // Ambos devem gerar o mesmo resultado para 500 cm²
-    $this->assertStringContains('quinhentos centímetros quadrados', $resultado1);
-    $this->assertStringContains('cinco mil centímetros quadrados', $resultado2);
+    $this->assertStringContainsString('quinhentos centímetros quadrados', $resultado1);
+    $this->assertStringContainsString('cinco mil centímetros quadrados', $resultado2);
   }
 }

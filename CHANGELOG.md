@@ -5,6 +5,18 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-06-26
+
+### Corrigido
+
+- Conjunção entre o grupo dos milhares e o último grupo. Antes ligava sempre com
+  "e" (ex.: "dois mil e trezentos e quatorze"). Agora segue a norma do português:
+  usa "e" apenas quando o último grupo é menor que 100 ("dois mil e quatorze") ou
+  é centena exata ("dois mil e trezentos"); usa vírgula quando o último grupo é
+  composto ("dois mil, trezentos e quatorze" / "dois mil, quatrocentos e oitenta e três").
+- Mesma regra aplicada a números com 3+ grupos
+  ("um milhão, duzentos e trinta e quatro mil, quinhentos e sessenta e sete").
+
 ## [1.0.0] - 2024-07-04
 
 ### Adicionado

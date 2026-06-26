@@ -19,7 +19,7 @@ class NumeroAreaPorExtensoTest extends TestCase
   {
     // Teste com área que tem metros e centímetros
     $resultado = NumeroAreaPorExtenso::converteAreaCompleta('1207,35');
-    $esperado = 'um mil e duzentos e sete metros quadrados, três mil e quinhentos centímetros quadrados';
+    $esperado = 'um mil, duzentos e sete metros quadrados, três mil e quinhentos centímetros quadrados';
     $this->assertEquals($esperado, $resultado);
 
     // Teste com área só com metros (sem centímetros)
@@ -158,7 +158,7 @@ class NumeroAreaPorExtensoTest extends TestCase
   public function testNumerosGrandes(): void
   {
     $resultado = NumeroAreaPorExtenso::converteNumero(1234567);
-    $esperado = 'um milhão, duzentos e trinta e quatro mil e quinhentos e sessenta e sete';
+    $esperado = 'um milhão, duzentos e trinta e quatro mil, quinhentos e sessenta e sete';
     $this->assertEquals($esperado, $resultado);
 
     $resultado = NumeroAreaPorExtenso::converteAreaCompleta('10000,99');

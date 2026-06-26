@@ -52,7 +52,7 @@ class NumeroAreaPorExtenso
    * @param string $area Área no formato "1207,35"
    * @return string Área por extenso
    *
-   * @example converteAreaCompleta('1207,35') retorna "um mil e duzentos e sete metros quadrados, três mil e quinhentos centímetros quadrados"
+   * @example converteAreaCompleta('1207,35') retorna "um mil, duzentos e sete metros quadrados, três mil e quinhentos centímetros quadrados"
    * @example converteAreaCompleta('360,00') retorna "trezentos e sessenta metros quadrados"
    */
   public static function converteAreaCompleta(string $area): string
@@ -253,6 +253,7 @@ class NumeroAreaPorExtenso
     }
 
     $resultado = array();
+    $valoresGrupos = array(); // valor numérico (0-999) de cada grupo adicionado em $resultado
     $totalGrupos = count($grupos);
 
     for ($i = 0; $i < $totalGrupos; $i++) {
@@ -304,17 +305,26 @@ class NumeroAreaPorExtenso
         }
 
         $resultado[] = $textoGrupo;
+        $valoresGrupos[] = $grupo;
       }
     }
 
-    // Junta os grupos com vírgulas e "e"
+    // Junta os grupos respeitando a regra de conjunção do português:
+    // a conjunção "e" liga ao último grupo apenas quando ele é "simples" —
+    // menor que 100 (ex.: "dois mil e quatorze") ou centena exata
+    // (100, 200, 900... → "dois mil e trezentos"). Quando o último grupo é
+    // composto (>= 100 e não redondo), usa-se vírgula:
+    // "dois mil, quatrocentos e oitenta e três".
     if (count($resultado) == 1) {
       return $resultado[0];
-    } elseif (count($resultado) == 2) {
-      return implode(" e ", $resultado);
-    } else {
-      $ultimo = array_pop($resultado);
-      return implode(", ", $resultado) . " e " . $ultimo;
     }
+
+    $ultimo = array_pop($resultado);
+    $valorUltimo = array_pop($valoresGrupos);
+
+    $ligaComE = $valorUltimo < 100 || $valorUltimo % 100 === 0;
+    $conector = $ligaComE ? " e " : ", ";
+
+    return implode(", ", $resultado) . $conector . $ultimo;
   }
 }

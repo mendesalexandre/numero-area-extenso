@@ -5,6 +5,18 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-06-26
+
+### Corrigido
+
+- `converteAreaCompleta()` calculava o cm² errado quando a área tinha mais de
+  2 casas decimais (ex.: memoriais de condomínio com "111,620" / "26,285").
+  Antes assumia 2 casas e multiplicava por 100, gerando valores absurdos
+  ("sessenta e dois mil cm²"). Agora normaliza a fração decimal para 4 dígitos
+  (1 m² = 10.000 cm²), tratando de 1 a 4+ casas corretamente:
+  "111,620" → 6.200 cm², "26,285" → 2.850 cm², "28,653" → 6.530 cm².
+  Totalmente retrocompatível com as áreas de 2 casas.
+
 ## [1.1.1] - 2026-06-26
 
 ### Corrigido

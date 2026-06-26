@@ -64,15 +64,16 @@ class NumeroAreaPorExtenso
     $centimetrosQuadrados = 0;
 
     if (isset($partes[1]) && intval($partes[1]) > 0) {
-      // Converte centésimos de m² para cm² (1 m² = 10.000 cm²)
-      // Normaliza para 2 dígitos completando com zeros à direita
-      $decimalStr = str_pad($partes[1], 2, '0', STR_PAD_RIGHT);
-      $centimetrosQuadrados = intval($decimalStr) * 100;
-
-      // Exemplos:
-      // "35" -> 35 * 100 = 3.500 cm²
-      // "05" -> 05 * 100 = 500 cm²
-      // "5"  -> "50" -> 50 * 100 = 5.000 cm²
+      // Converte a parte decimal de m² para cm² (1 m² = 10.000 cm²).
+      // A fração decimal, normalizada para 4 dígitos à direita, JÁ é o valor em cm²:
+      //   "35"  -> "3500" = 3.500 cm²  (0,35 m²)
+      //   "05"  -> "0500" =   500 cm²  (0,05 m²)
+      //   "5"   -> "5000" = 5.000 cm²  (0,5 m²)
+      //   "620" -> "6200" = 6.200 cm²  (0,620 m²)
+      //   "285" -> "2850" = 2.850 cm²  (0,285 m²)
+      // Mais de 4 casas: trunca na precisão de cm² (4ª casa de m²).
+      $decimalStr = str_pad(substr($partes[1], 0, 4), 4, '0', STR_PAD_RIGHT);
+      $centimetrosQuadrados = intval($decimalStr);
     }
 
     $unidadeMetros = $metrosQuadrados == 1 ? 'metro quadrado' : 'metros quadrados';

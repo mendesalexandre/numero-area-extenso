@@ -34,6 +34,34 @@ class NumeroAreaPorExtensoTest extends TestCase
   }
 
   /**
+   * Testa áreas com 3 casas decimais (memoriais de condomínio).
+   * A 3ª/4ª casa é precisão de cm² (1 m² = 10.000 cm²).
+   */
+  public function testConverteAreaTresCasasDecimais(): void
+  {
+    // 0,620 m² = 6.200 cm²
+    $this->assertEquals(
+      'cento e onze metros quadrados, seis mil e duzentos centímetros quadrados',
+      NumeroAreaPorExtenso::converteAreaCompleta('111,620')
+    );
+    // 0,220 m² = 2.200 cm²
+    $this->assertEquals(
+      'vinte e três metros quadrados, dois mil e duzentos centímetros quadrados',
+      NumeroAreaPorExtenso::converteAreaCompleta('23,220')
+    );
+    // 0,285 m² = 2.850 cm² (3ª casa não-redonda)
+    $this->assertEquals(
+      'vinte e seis metros quadrados, dois mil, oitocentos e cinquenta centímetros quadrados',
+      NumeroAreaPorExtenso::converteAreaCompleta('26,285')
+    );
+    // 4 casas: 0,6530 m² = 6.530 cm²
+    $this->assertEquals(
+      'vinte e oito metros quadrados, seis mil, quinhentos e trinta centímetros quadrados',
+      NumeroAreaPorExtenso::converteAreaCompleta('28,653')
+    );
+  }
+
+  /**
    * Testa conversão de área com formatação (pontos de milhares)
    */
   public function testConverteAreaComFormatacao(): void

@@ -4,19 +4,28 @@ declare(strict_types=1);
 
 namespace NumeroAreaExtenso;
 
+use InvalidArgumentException;
+
 /**
  * Classe para conversão de números e áreas para formato por extenso
  *
  * Especializada para documentos imobiliários, escrituras e registros.
- * Converte áreas em metros quadrados e centímetros quadrados.
+ * Converte áreas em metros, decímetros e centímetros quadrados.
  *
  * @package NumeroAreaExtenso
  * @author Alexandre Teixeira Mendes <alex.fnvip@gmail.com>
- * @version 1.0.0
  * @license MIT
  */
 class NumeroAreaPorExtenso
 {
+  private const METROS_POR_ALQUEIRE = [
+    'paulista' => 24200,
+    'mineiro' => 48400,
+    'goiano' => 48400,
+    'baiano' => 96800,
+    'do-norte' => 27225,
+  ];
+
   /**
    * Remove formatação de números (pontos, R$, etc.)
    *
@@ -57,34 +66,130 @@ class NumeroAreaPorExtenso
    */
   public static function converteAreaCompleta(string $area): string
   {
-    $area = str_replace('.', '', $area); // Remove pontos de milhares
-    $partes = explode(',', $area);
+    return self::formatarAreaCompleta(self::separarArea($area), false);
+  }
 
-    $metrosQuadrados = intval($partes[0]);
-    $centimetrosQuadrados = 0;
+  /** Escreve a fração em dm² e preserva o restante em cm². */
+  public static function converteAreaComDecimetros(string $area): string
+  {
+    return self::formatarAreaCompleta(self::separarArea($area), true);
+  }
 
-    if (isset($partes[1]) && intval($partes[1]) > 0) {
-      // Converte a parte decimal de m² para cm² (1 m² = 10.000 cm²).
-      // A fração decimal, normalizada para 4 dígitos à direita, JÁ é o valor em cm²:
-      //   "35"  -> "3500" = 3.500 cm²  (0,35 m²)
-      //   "05"  -> "0500" =   500 cm²  (0,05 m²)
-      //   "5"   -> "5000" = 5.000 cm²  (0,5 m²)
-      //   "620" -> "6200" = 6.200 cm²  (0,620 m²)
-      //   "285" -> "2850" = 2.850 cm²  (0,285 m²)
-      // Mais de 4 casas: trunca na precisão de cm² (4ª casa de m²).
-      $decimalStr = str_pad(substr($partes[1], 0, 4), 4, '0', STR_PAD_RIGHT);
-      $centimetrosQuadrados = intval($decimalStr);
+  public static function converteAreaCompletaEstrita(string $area): string
+  {
+    return self::formatarAreaCompleta(self::separarAreaEstrita($area), false);
+  }
+
+  public static function converteAreaComDecimetrosEstrita(string $area): string
+  {
+    return self::formatarAreaCompleta(self::separarAreaEstrita($area), true);
+  }
+
+  /** Leitura compatível com os formatos aceitos pelos métodos originais. */
+  private static function separarArea(string $area): array
+  {
+    $partes = explode(',', str_replace('.', '', $area));
+    $fracao = $partes[1] ?? '';
+    $fracaoNormalizada = intval($fracao) > 0
+      ? intval(str_pad(substr($fracao, 0, 4), 4, '0'))
+      : 0;
+
+    return [intval($partes[0]), $fracaoNormalizada];
+  }
+
+  /** Retorna a parte inteira e a fração como um inteiro entre 0 e 9999. */
+  private static function separarAreaEstrita(string $area): array
+  {
+    $formato = '/\A([0-9]{1,15}|[0-9]{1,3}(?:\.[0-9]{3}){1,4})(?:,([0-9]{1,4}))?\z/';
+    if (preg_match($formato, $area, $partes) !== 1) {
+      throw new InvalidArgumentException(
+        'Área inválida. Informe até 15 dígitos inteiros, com ponto opcional a cada três dígitos, '
+        . 'e até quatro casas após a vírgula. Exemplo: 1.234,5678.'
+      );
     }
 
-    $unidadeMetros = $metrosQuadrados == 1 ? 'metro quadrado' : 'metros quadrados';
-    $resultado = self::numeroParaExtenso($metrosQuadrados) . ' ' . $unidadeMetros;
+    return [str_replace('.', '', $partes[1]), intval(str_pad($partes[2] ?? '', 4, '0'))];
+  }
+
+  private static function formatarAreaCompleta(array $partes, bool $usarDecimetros): string
+  {
+    [$metrosQuadrados, $centimetrosQuadrados] = $partes;
+    $resultado = self::converteMetrosQuadrados($metrosQuadrados);
+    if ($usarDecimetros && $centimetrosQuadrados >= 100) {
+      $resultado .= ', ' . self::converteDecimetrosQuadrados(intdiv($centimetrosQuadrados, 100));
+      $centimetrosQuadrados %= 100;
+    }
 
     if ($centimetrosQuadrados > 0) {
-      $unidadeCm = $centimetrosQuadrados == 1 ? 'centímetro quadrado' : 'centímetros quadrados';
-      $resultado .= ', ' . self::numeroParaExtenso($centimetrosQuadrados) . ' ' . $unidadeCm;
+      $resultado .= ', ' . self::converteCentimetrosQuadrados($centimetrosQuadrados);
     }
 
     return $resultado;
+  }
+
+  /**
+   * Retorna m² em formato brasileiro, sem agrupamento e com precisão de cm².
+   *
+   * @param TipoAlqueire|string $tipo
+   */
+  public static function alqueiresParaMetrosQuadrados(string $quantidade, $tipo): string
+  {
+    if ($tipo instanceof TipoAlqueire) {
+      $tipo = $tipo->value;
+    }
+    if (!is_string($tipo)) {
+      throw new \TypeError('O tipo do alqueire deve ser uma string ou TipoAlqueire.');
+    }
+    if (!isset(self::METROS_POR_ALQUEIRE[$tipo])) {
+      throw new InvalidArgumentException('Tipo de alqueire inválido. Use ' . implode(', ', array_keys(self::METROS_POR_ALQUEIRE)) . '.');
+    }
+
+    [$inteiro, $fracao] = self::separarAreaEstrita($quantidade);
+    $fator = self::METROS_POR_ALQUEIRE[$tipo];
+    $produtoFracao = $fracao * $fator;
+    $centimetros = $produtoFracao % 10000;
+    $transporte = intdiv($produtoFracao, 10000);
+
+    // Multiplica por dígito para preservar áreas grandes também em PHP de 32 bits.
+    $metros = '';
+    for ($i = strlen($inteiro) - 1; $i >= 0; --$i) {
+      $produto = (int) $inteiro[$i] * $fator + $transporte;
+      $metros = ($produto % 10) . $metros;
+      $transporte = intdiv($produto, 10);
+    }
+    $metros = ltrim($transporte . $metros, '0');
+    $metros = $metros === '' ? '0' : $metros;
+    if (strlen($metros) > 15) {
+      throw new InvalidArgumentException('Área convertida excede o limite de 15 dígitos inteiros em m².');
+    }
+
+    $decimais = rtrim(str_pad((string) $centimetros, 4, '0', STR_PAD_LEFT), '0');
+    return $decimais === '' ? $metros : $metros . ',' . $decimais;
+  }
+
+  /** Recebe hectares em formato brasileiro e escreve a área até o centiare. */
+  public static function converteAreaEmHectares(string $area): string
+  {
+    [$hectares, $fracao] = self::separarAreaEstrita($area);
+    $ares = intdiv($fracao, 100);
+    $centiares = $fracao % 100;
+    $unidades = [];
+    if ($hectares > 0 || $fracao === 0) {
+      $unidade = $hectares == 1 ? 'hectare' : 'hectares';
+      if ($hectares > 0 && substr($hectares, -6) === '000000') {
+        $unidade = 'de hectares';
+      }
+      $unidades[] = self::numeroParaExtenso($hectares) . ' ' . $unidade;
+    }
+    if ($ares > 0) {
+      $unidades[] = self::numeroParaExtenso($ares) . ($ares === 1 ? ' are' : ' ares');
+    }
+    if ($centiares > 0) {
+      $unidades[] = self::numeroParaExtenso($centiares) . ($centiares === 1 ? ' centiare' : ' centiares');
+    }
+
+    $ultima = array_pop($unidades);
+    return $unidades ? implode(', ', $unidades) . ' e ' . $ultima : $ultima;
   }
 
   /**
@@ -103,6 +208,13 @@ class NumeroAreaPorExtenso
 
     $unidade = $valor == 1 ? 'metro quadrado' : 'metros quadrados';
     return self::numeroParaExtenso($valor) . ' ' . $unidade;
+  }
+
+  /** Escreve por extenso uma quantidade inteira já expressa em dm². */
+  public static function converteDecimetrosQuadrados($valor): string
+  {
+    $unidade = is_numeric($valor) && $valor == 1 ? 'decímetro quadrado' : 'decímetros quadrados';
+    return self::converteNumero($valor) . ' ' . $unidade;
   }
 
   /**
@@ -209,37 +321,11 @@ class NumeroAreaPorExtenso
       "nove"
     );
 
-    if ($bolPalavraFeminina) {
-      $u = array(
-        "",
-        "uma",
-        "duas",
-        "três",
-        "quatro",
-        "cinco",
-        "seis",
-        "sete",
-        "oito",
-        "nove"
-      );
-      $c = array(
-        "",
-        "cento",
-        "duzentas",
-        "trezentas",
-        "quatrocentas",
-        "quinhentas",
-        "seiscentas",
-        "setecentas",
-        "oitocentas",
-        "novecentas"
-      );
-    }
-
+    $unidadesFemininas = [1 => 'uma', 2 => 'duas'] + $u;
     $escala = array("", "mil", "milhões", "bilhões", "trilhões");
     $escala_singular = array("", "mil", "milhão", "bilhão", "trilhão");
 
-    $valor = number_format($valor, 0, "", "");
+    $valor = number_format((float) $valor, 0, "", "");
     $grupos = array();
 
     // Divide o número em grupos de 3 dígitos
@@ -266,6 +352,8 @@ class NumeroAreaPorExtenso
         $dezena = intval(($grupo % 100) / 10);
         $unidade = $grupo % 10;
 
+        // Milhão, bilhão e trilhão são masculinos mesmo ao contar palavras femininas.
+        $grupoFeminino = $bolPalavraFeminina && $posicaoEscala < 2;
         $textoGrupo = "";
 
         // Centenas
@@ -274,6 +362,9 @@ class NumeroAreaPorExtenso
             $textoGrupo = "cem";
           } else {
             $textoGrupo = $c[$centena];
+            if ($grupoFeminino && $centena >= 2) {
+              $textoGrupo = substr($textoGrupo, 0, -2) . 'as';
+            }
           }
         }
 
@@ -292,7 +383,7 @@ class NumeroAreaPorExtenso
           // Unidades
           if ($unidade > 0) {
             if (!empty($textoGrupo)) $textoGrupo .= " e ";
-            $textoGrupo .= $u[$unidade];
+            $textoGrupo .= $grupoFeminino ? $unidadesFemininas[$unidade] : $u[$unidade];
           }
         }
 

@@ -28,7 +28,10 @@
   },
   "autoload": {
     "psr-4": {
-      "NumeroAreaExtenso\\": "src/"
+      "NumeroAreaExtenso\\": [
+        "src/",
+        "src-php81/"
+      ]
     }
   },
   "autoload-dev": {
@@ -40,6 +43,15 @@
   "prefer-stable": true,
   "scripts": {
     "test": "phpunit",
-    "test-coverage": "phpunit --coverage-html coverage"
+    "test-coverage": "phpunit --coverage-html coverage",
+    "lint": [
+      "find src tests examples -name '*.php' -type f -print0 | xargs -0 -n1 php -l",
+      "@php -r \"if (PHP_VERSION_ID >= 80100) { require 'src-php81/TipoAlqueire.php'; }\""
+    ]
+  },
+  "config": {
+    "platform": {
+      "php": "7.4.33"
+    }
   }
 }

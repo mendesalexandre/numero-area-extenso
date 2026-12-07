@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NumeroAreaExtenso\Tests;
 
 use PHPUnit\Framework\TestCase;
+use NumeroAreaExtenso\TipoAlqueire;
 use NumeroAreaExtenso\NumeroAreaPorExtenso;
 
 /**
@@ -76,6 +77,9 @@ class NumeroAreaPorExtensoTest extends TestCase
    */
   public function testConverteNumero(): void
   {
+    $this->assertSame('cento e vinte e três', NumeroAreaPorExtenso::converteNumero('123'));
+    $this->assertSame('um metro quadrado', NumeroAreaPorExtenso::converteMetrosQuadrados('1'));
+    $this->assertSame('dois centímetros quadrados', NumeroAreaPorExtenso::converteCentimetrosQuadrados('2'));
     // Números básicos
     $this->assertEquals('zero', NumeroAreaPorExtenso::converteNumero(0));
     $this->assertEquals('um', NumeroAreaPorExtenso::converteNumero(1));
@@ -147,6 +151,125 @@ class NumeroAreaPorExtensoTest extends TestCase
       'zero metros quadrados, dois mil centímetros quadrados',
       NumeroAreaPorExtenso::converteAreaCompleta('0,20')
     );
+  }
+
+  /** @dataProvider areasInvalidas */
+  public function testRejeitaErroDeDigitacao(string $metodo, string $area): void
+  {
+    $this->expectException(\InvalidArgumentException::class);
+    NumeroAreaPorExtenso::$metodo($area);
+  }
+
+  public static function areasInvalidas(): iterable
+  {
+    $metodos = ['converteAreaCompletaEstrita', 'converteAreaComDecimetrosEstrita', 'converteAreaEmHectares'];
+    foreach ($metodos as $metodo) {
+      foreach (['12,3,4', '12.34', '1.23.456', '1,234.56', '12,', ',5', '1,23456', '',
+                '-2', '1e3', '12 m²', '1 234', "12\n", '1000000000000000'] as $area) {
+        yield [$metodo, $area];
+      }
+    }
+  }
+
+  public function testFormatosEstritos(): void
+  {
+    foreach (['0', '0012', '1.234.567', '26,5', '26,285', '1.234,0001'] as $area) {
+      $this->assertSame(NumeroAreaPorExtenso::converteAreaCompleta($area), NumeroAreaPorExtenso::converteAreaCompletaEstrita($area));
+      $this->assertSame(NumeroAreaPorExtenso::converteAreaComDecimetros($area), NumeroAreaPorExtenso::converteAreaComDecimetrosEstrita($area));
+    }
+    $this->assertSame('cem trilhões de hectares', NumeroAreaPorExtenso::converteAreaEmHectares('100.000.000.000.000'));
+    $this->assertSame('doze metros quadrados, três mil centímetros quadrados', NumeroAreaPorExtenso::converteAreaCompleta('12,3,4'));
+  }
+
+  public function testConcordanciaDasEscalas(): void
+  {
+    $this->assertSame('dois milhões e uma', NumeroAreaPorExtenso::converteNumero(2000001, true));
+    $this->assertSame('duzentos e dois bilhões, um milhão e duzentas mil', NumeroAreaPorExtenso::converteNumero('202001200000', true));
+    $this->assertSame('um trilhão e duas', NumeroAreaPorExtenso::converteNumero('1000000000002', true));
+  }
+
+  /** @dataProvider equivalenciasAlqueires */
+  public function testAlqueiresParaMetrosQuadrados(string $quantidade, string $tipo, string $esperado): void
+  {
+    $this->assertSame($esperado, NumeroAreaPorExtenso::alqueiresParaMetrosQuadrados($quantidade, $tipo));
+  }
+
+  public static function equivalenciasAlqueires(): array
+  {
+    return [
+      ['1', 'paulista', '24200'],
+      ['1', 'mineiro', '48400'],
+      ['1', 'goiano', '48400'],
+      ['1', 'baiano', '96800'],
+      ['1', 'do-norte', '27225'],
+      ['000,0000', 'mineiro', '0'],
+      ['0,0001', 'do-norte', '2,7225'],
+      ['0,9999', 'paulista', '24197,58'],
+      ['1.234,5', 'baiano', '119499600'],
+      ['10.000.000.000', 'baiano', '968000000000000'],
+    ];
+  }
+
+  public function testEnumTipoAlqueire(): void
+  {
+    if (PHP_VERSION_ID < 80100) {
+      $this->markTestSkipped('O enum nativo exige PHP 8.1.');
+    }
+
+    $this->assertCount(5, TipoAlqueire::cases());
+    foreach (TipoAlqueire::cases() as $tipo) {
+      $this->assertSame(
+        NumeroAreaPorExtenso::alqueiresParaMetrosQuadrados('1,5', $tipo->value),
+        NumeroAreaPorExtenso::alqueiresParaMetrosQuadrados('1,5', $tipo)
+      );
+    }
+    $this->assertNull(TipoAlqueire::tryFrom('paulsita'));
+  }
+
+  /** @dataProvider alqueiresInvalidos */
+  public function testRejeitaAlqueiresInvalidos(string $quantidade, string $tipo): void
+  {
+    $this->expectException(\InvalidArgumentException::class);
+    NumeroAreaPorExtenso::alqueiresParaMetrosQuadrados($quantidade, $tipo);
+  }
+
+  public static function alqueiresInvalidos(): array
+  {
+    return [
+      ['1,2,3', 'mineiro'], ['1', ''], ['1', 'alqueire'],
+      ['1', 'paulsita'], ['11.000.000.000', 'baiano'],
+    ];
+  }
+
+  public function testAreaEmHectares(): void
+  {
+    $this->assertSame('doze hectares, trinta e quatro ares e cinquenta e seis centiares', NumeroAreaPorExtenso::converteAreaEmHectares('12,3456'));
+    $this->assertSame('um hectare e um centiare', NumeroAreaPorExtenso::converteAreaEmHectares('1,0001'));
+    $this->assertSame('um are', NumeroAreaPorExtenso::converteAreaEmHectares('0,01'));
+    $this->assertSame('cinquenta ares', NumeroAreaPorExtenso::converteAreaEmHectares('0,5'));
+    $this->assertSame('zero hectares', NumeroAreaPorExtenso::converteAreaEmHectares('0,0000'));
+    $this->assertSame('um milhão de hectares', NumeroAreaPorExtenso::converteAreaEmHectares('1.000.000'));
+  }
+
+  public function testDecimetrosQuadrados(): void
+  {
+    $this->assertSame('um decímetro quadrado', NumeroAreaPorExtenso::converteDecimetrosQuadrados('1'));
+    $this->assertSame('trinta e cinco decímetros quadrados', NumeroAreaPorExtenso::converteDecimetrosQuadrados(35));
+    $this->assertSame('zero decímetros quadrados', NumeroAreaPorExtenso::converteDecimetrosQuadrados(0));
+  }
+
+  public function testAreaComDecimetros(): void
+  {
+    $casos = [
+      '1.500,35' => 'um mil e quinhentos metros quadrados, trinta e cinco decímetros quadrados',
+      '1,01019' => 'um metro quadrado, um decímetro quadrado, um centímetro quadrado',
+      '0,0001' => 'zero metros quadrados, um centímetro quadrado',
+      '25,5' => 'vinte e cinco metros quadrados, cinquenta decímetros quadrados',
+      '10,00' => 'dez metros quadrados',
+    ];
+    foreach ($casos as $area => $esperado) {
+      $this->assertSame($esperado, NumeroAreaPorExtenso::converteAreaComDecimetros($area));
+    }
   }
 
   /**

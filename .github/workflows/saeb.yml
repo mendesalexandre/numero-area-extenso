@@ -1,0 +1,33 @@
+name: Verificações SAEB
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  qualidade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        php: ['7.4.33', '8.5.13']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, dom, xml, xmlwriter
+          tools: composer:2.9.8
+          coverage: none
+      - name: Conferir a versão efetiva do PHP
+        env:
+          PHP_ESPERADO: ${{ matrix.php }}
+        run: |
+          php -r 'exit((int) (PHP_VERSION !== getenv("PHP_ESPERADO")));'
+      - run: git ls-files --error-unmatch composer.lock && test -z "$(git status --porcelain)"
+      - run: composer validate --strict
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer check-platform-reqs
+      - run: composer lint
+      - run: composer audit --locked
+      - run: composer test

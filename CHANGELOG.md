@@ -5,6 +5,33 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Planejado
+
+- Localização para outros idiomas
+- CLI tool para conversões rápidas
+- Plugin para editores de texto
+
+## [1.2.0] - 2026-12-07
+
+### Áreas e medidas
+
+- `converteAreaCompletaEstrita()` e `converteAreaComDecimetrosEstrita()` validam áreas em formato brasileiro. Erros como `12,3,4`, agrupamentos incorretos e frações com mais de quatro casas lançam `InvalidArgumentException`.
+- `converteAreaComDecimetros()` decompõe a área em m², dm² e cm². `converteDecimetrosQuadrados()` escreve uma quantidade inteira já expressa em dm².
+- `converteAreaEmHectares()` escreve hectares, ares e centiares por extenso com validação estrita.
+- `alqueiresParaMetrosQuadrados()` converte as convenções paulista, mineira, goiana, baiana e do Norte em uma string de m². O tipo pode ser passado por string ou, a partir do PHP 8.1, pelo enum `TipoAlqueire`.
+
+### Correções
+
+- Strings numéricas como `'123'` passam a funcionar nos métodos de números e unidades de área que podiam lançar `TypeError`.
+- A concordância de milhão, bilhão e trilhão foi corrigida para contagens femininas. Por exemplo, `2000001` produz “dois milhões e uma”.
+
+### Desenvolvimento e adoção
+
+- O README reúne equivalências regionais com fontes, exemplos de conversão e tratamento de erros de digitação.
+- A configuração SAEB, o lockfile de desenvolvimento e o workflow de CI documentam e automatizam verificações de sintaxe, plataforma, dependências e testes para PHP 7.4.33 e 8.5.13.
+
 ## [1.1.2] - 2026-06-26
 
 ### Corrigido
@@ -52,12 +79,3 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Formatação adequada para escrituras e registros
 - Performance otimizada para números grandes
 - Tratamento robusto de edge cases
-
-## [Unreleased]
-
-### Planejado
-
-- Suporte a outras unidades de medida (hectares, alqueires)
-- Localização para outros idiomas
-- CLI tool para conversões rápidas
-- Plugin para editores de texto

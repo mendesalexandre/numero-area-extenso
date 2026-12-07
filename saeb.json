@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "numero-area-extenso",
+    "locale": "pt-BR"
+  },
+  "components": [
+    {
+      "path": ".",
+      "stack": "php-library",
+      "runtime": {
+        "name": "php",
+        "version": "8.5.13"
+      },
+      "database": null
+    }
+  ],
+  "environments": {
+    "test": {
+      "mode": "isolated",
+      "disposable": true
+    }
+  },
+  "commands": {
+    "lint": {
+      "argv": [
+        "composer",
+        "lint"
+      ],
+      "cwd": ".",
+      "environment": "test"
+    },
+    "dependencies": {
+      "argv": [
+        "composer",
+        "audit",
+        "--locked"
+      ],
+      "cwd": ".",
+      "environment": "test"
+    },
+    "tests": {
+      "argv": [
+        "composer",
+        "test"
+      ],
+      "cwd": ".",
+      "environment": "test"
+    }
+  },
+  "policy": {
+    "require_clean_checkout": true,
+    "required_checks": [
+      "lint",
+      "dependencies",
+      "tests"
+    ]
+  }
+}
